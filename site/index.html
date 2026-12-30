@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Un réseau LoRaWAN raconté par des oiseaux : placez vos pigeonniers et voyez quels messages arrivent.">
+  <title>Les oiseaux messagers, simulation LoRaWAN</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div aria-live="polite"><h1 id="result">Les oiseaux se préparent…</h1><p id="advice"></p></div>
+      <ul id="tally"></ul>
+    </header>
+    <div id="land">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <div id="lofts"></div>
+      <p id="scale" aria-hidden="true"></p>
+      <button id="pause" type="button">Pause</button>
+      <p id="note" role="status" hidden></p>
+    </div>
+    <form id="controls">
+      <fieldset id="birds"><legend class="unseen">Oiseau</legend></fieldset>
+      <label><span id="rate-text"></span><input type="range" id="rate" min="0" max="4"></label>
+      <label><span id="count-text"></span><input type="range" id="count"></label>
+      <div class="lofts"><button type="button" id="add">Ajouter un pigeonnier</button><button type="button" id="remove">Retirer</button></div>
+      <details>
+        <summary>Réglages</summary>
+        <div class="more">
+          <label>Portes de chaque pigeonnier <select id="ports"><option value="1">1 porte (1 canal)</option><option value="3">3 portes (3 canaux)</option><option value="8">8 portes (8 canaux)</option></select></label>
+          <label>Obstacles <select id="env"><option value="rural">Rase campagne</option><option value="suburban">Villages</option><option value="urban">Ville</option></select></label>
+          <p id="battery"></p>
+          <p>Un oiseau est un message LoRa de 20 octets, un pigeonnier est une antenne, et une porte est un canal. Les vols sont ralentis pour l’œil ; les résultats portent sur une heure simulée.</p>
+          <p>C’est un modèle, pas une mesure de terrain. Groupe G9, ENSA El Jadida : Rajae Elkamili, Safaa Ouard, Ibtissam Iraoui, Houda Riad.</p>
+        </div>
+      </details>
+    </form>
+  </main>
+  <dialog id="listen" aria-labelledby="listen-title">
+    <div class="listen-head"><div><h2 id="listen-title"></h2><p id="listen-text"></p></div><div><button type="button" id="sound" aria-pressed="false">Écouter</button><button type="button" id="close">Revenir aux champs</button></div></div>
+    <canvas id="score" role="img"></canvas>
+    <p class="legend"><span class="ok">Reçu</span><span class="hit">Brouillé par un autre</span><span>Un trait épais est un signal fort.</span></p>
+  </dialog>
+  <noscript>Cette simulation a besoin de JavaScript.</noscript>
+</body>
+</html>

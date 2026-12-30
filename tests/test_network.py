@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from lpwan import network, radio
+from lpwan.reference import settle
 
 rng = lambda seed=0: np.random.default_rng(seed)
 
@@ -60,22 +61,14 @@ def test_enough_nodes_and_not_one_more():
 
 # ---- La simulation ----
 def slow_simulation(nodes, sf, per_hour, seed, gateways, channels, capture):
-    """La même expérience, écrite naïvement : chaque message est comparé à tous les autres."""
-    draw, airtime = rng(seed), radio.MODES[sf].airtime_s
+    """La même expérience, mais chaque message est comparé à tous les autres."""
+    draw = rng(seed)
     away = np.linalg.norm(network.place_nodes(nodes, draw)[:, None, :] - network.gateway_positions(gateways), axis=-1)
     power = radio.received_dbm(away) + draw.normal(0, radio.SHADOWING_DB, away.shape)
     sender = np.repeat(np.arange(nodes), draw.poisson(per_hour, nodes))
     channel, start = draw.integers(channels, size=sender.size), draw.random(sender.size) * 3600
-    received = 0
-    for i in range(sender.size):
-        for g in range(gateways):
-            mine = power[sender[i], g]
-            rivals = [power[sender[j], g] for j in range(sender.size) if sender[j] != sender[i] and channel[j] == channel[i]
-                      and abs(start[i] - start[j]) < airtime and power[sender[j], g] >= radio.MODES[sf].sensitivity]
-            if mine >= radio.MODES[sf].sensitivity and all(capture and mine >= rival + network.CAPTURE_DB for rival in rivals):
-                received += 1
-                break
-    return sender.size, received
+    fates = settle(start.tolist(), sender.tolist(), channel.tolist(), power.tolist(), sf, network.CAPTURE_DB if capture else np.inf)
+    return sender.size, sum("ok" in fate for fate in fates)
 
 
 @pytest.mark.parametrize("sf, gateways, channels, capture", [(12, 1, 1, False), (12, 1, 1, True), (11, 3, 1, True), (12, 1, 3, False), (10, 5, 3, True)])

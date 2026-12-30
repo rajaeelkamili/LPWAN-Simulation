@@ -1,4 +1,8 @@
-"""Les images, le site et la fenêtre s'ouvrent, et le site montre les bons chiffres."""
+"""Les images, le site et la fenêtre s'ouvrent."""
+import json
+import re
+import threading
+import urllib.request
 from pathlib import Path
 
 import matplotlib
@@ -6,9 +10,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pytest
-from streamlit.testing.v1 import AppTest
 
-from lpwan import figures
+from lpwan import figures, reference, site
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,29 +29,32 @@ def test_every_figure_is_drawn(name):
     plt.close(figure)
 
 
-def metrics(app):
-    return {metric.label: metric.value for metric in app.metric}
+def test_the_reference_of_the_site_is_up_to_date():
+    """Si un calcul change en Python : python -m lpwan.reference, puis npm test."""
+    saved = json.loads(reference.FILE.read_text(encoding="utf-8"))
+    assert saved == json.loads(json.dumps(reference.build()))
 
 
-def test_the_site_opens_at_once_and_reacts():
-    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=20).run()
-    assert not app.exception and len(app.tabs) == 5
-    before = metrics(app)
-    app.sidebar.slider[1].set_value(1440)
-    app.sidebar.select_slider[0].set_value(12).run()
-    after = metrics(app)
-    assert not app.exception and app.warning
-    percent = lambda text: int(text.split()[0])
-    assert percent(after["Messages reçus"]) < percent(before["Messages reçus"])
-    assert percent(after["Appareils entendus"]) > percent(before["Appareils entendus"])
-
-
-def test_few_messages_arrive_unless_out_of_range():
-    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=20).run()
-    app.sidebar.slider[1].set_value(10)
-    app.sidebar.select_slider[0].set_value(7)
-    app.sidebar.selectbox[0].set_value(5).run()
-    assert int(metrics(app)["Messages reçus"].split()[0]) >= 97
+def test_the_site_serves_everything_it_asks_for():
+    with site.serve(0) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        address = f"http://127.0.0.1:{server.server_port}/"
+        read = lambda name: urllib.request.urlopen(address + name, timeout=5)
+        page = read("").read().decode()
+        wanted, seen = set(re.findall(r'(?:src|href)="([^":,]+)"', page)), set()
+        while wanted - seen:
+            name = (wanted - seen).pop()
+            seen.add(name)
+            with read(name) as answer:
+                kind, text = answer.headers["Content-Type"], answer.read()
+            if name.endswith(".js"):
+                assert kind == "text/javascript"
+                wanted |= set(re.findall(r"from '\./([^']+)'", text.decode()))
+            if name.endswith(".css"):
+                wanted |= set(re.findall(r"url\(([^)]+)\)", text.decode()))
+        server.shutdown()
+    assert {"main.js", "model.js", "draw.js", "listen.js", "state.js", "fonts/baloo-800.woff2"} <= seen
+    assert not re.search(r"https?://", page)
 
 
 def test_the_desktop_window_opens_and_reacts():
