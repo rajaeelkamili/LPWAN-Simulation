@@ -2,6 +2,8 @@
 
 Combien d'appareils une antenne peut-elle écouter ? Jusqu'où, et pendant combien d'années sur deux piles ? Ce projet simule un réseau de capteurs LoRaWAN en Europe (868 MHz) et le compare à NB-IoT, Sigfox et GPRS.
 
+**[Ouvrir le site](https://rajaeelkamili.github.io/LPWAN-Simulation/)**, sans rien installer.
+
 **Groupe G9 :** Rajae Elkamili · Safaa Ouard · Ibtissam Iraoui · Houda Riad
 Module « Communication Sans Fil & Systèmes 2G/3G », ISIC, ENSA El Jadida, 2025/2026
 
