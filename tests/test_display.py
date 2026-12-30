@@ -29,10 +29,27 @@ def test_every_figure_is_drawn(name):
     plt.close(figure)
 
 
+def assert_same(saved, fresh, where="reference"):
+    """Tout doit être égal. Seuls les nombres à virgule ont une tolérance infime : Windows et Linux n'arrondissent pas le dernier chiffre pareil."""
+    assert type(saved) is type(fresh), where
+    if isinstance(saved, dict):
+        assert saved.keys() == fresh.keys(), where
+        for key in saved:
+            assert_same(saved[key], fresh[key], f"{where}.{key}")
+    elif isinstance(saved, list):
+        assert len(saved) == len(fresh), where
+        for i, pair in enumerate(zip(saved, fresh)):
+            assert_same(*pair, f"{where}[{i}]")
+    elif isinstance(saved, float):
+        assert saved == pytest.approx(fresh, rel=1e-9, abs=1e-12), where
+    else:
+        assert saved == fresh, where
+
+
 def test_the_reference_of_the_site_is_up_to_date():
     """Si un calcul change en Python : python -m lpwan.reference, puis npm test."""
     saved = json.loads(reference.FILE.read_text(encoding="utf-8"))
-    assert saved == json.loads(json.dumps(reference.build()))
+    assert_same(saved, json.loads(json.dumps(reference.build())))
 
 
 def test_the_site_serves_everything_it_asks_for():
